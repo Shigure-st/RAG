@@ -27,7 +27,7 @@ def run_indexing(max_chunk_size: int = 2000):
         threads=6
     )
 
-    dir_path = Path("vllm-0.10.1")
+    dir_path = Path("data/raw/vllm-0.10.1")
     extension = {".py", ".md"}
     chunk_id = 0
     all_chunk_text = []

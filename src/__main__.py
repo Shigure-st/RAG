@@ -16,7 +16,7 @@ class RAGCLI:
         """
         Return the top-k sources for a single query.
         """
-        print("[CLI TEST] index コマンドが呼ばれました。")
+        print("[CLI TEST] search コマンドが呼ばれました。")
         print(f"[CLI TEST] query = {query} k = {k}")
         run_retriever(query, k=int(k))
 
