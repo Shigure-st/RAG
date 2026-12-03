@@ -1,6 +1,8 @@
 """パイプライン処理するデータをPydanticで管理するデータモデル."""
+from typing import Self, List
+import uuid
+
 from pydantic import BaseModel, Field, model_validator
-from typing_extensions import Self
 
 
 class MinimalSource(BaseModel):
@@ -38,3 +40,85 @@ class IndexedChunk(MinimalSource):
 
     chunk_id: int = Field(ge=0)
     text: str
+
+
+class UnansweredQuestion(BaseModel):
+    """未回答の質問を格納するデータクラス.
+
+    Attributes:
+        question_id:質問の固有ID.
+        question:質問内容.
+    """
+
+    question_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    question: str
+
+
+class AnsweredQuestion(UnansweredQuestion):
+    """質問の回答とソースを格納するデータクラス.
+
+    Attributes:
+        sources:回答のソース.
+        answer:回答内容.
+    """
+
+    sources: List[MinimalSource]
+    answer: str
+
+
+class RagDataset(BaseModel):
+    """回答済みと未回答のデータクラスを格納するデータクラス.
+
+    Attributes:
+        rag_questions:回答済みと未回答のデータクラス両方をリストで管理.
+    """
+
+    rag_questions: List[AnsweredQuestion | UnansweredQuestion]
+
+
+class MinimalSearchResults(BaseModel):
+    """質問と検索結果を格納するデータクラス.
+
+    Attributes:
+        question_id:質問の固有ID.
+        question:質問内容.
+        retrieved_sources:検索結果のリスト.
+    """
+
+    question_id: str
+    question: str
+    retrieved_sources: List[MinimalSource]
+
+
+class MinimalAnswer(MinimalSearchResults):
+    """質問と検索結果と回答を格納するデータクラス.
+
+    Attributes:
+        answer:回答内容.
+    """
+
+    answer: str
+
+
+class StudentSearchResults(BaseModel):
+    """検索結果を格納するデータクラス.
+
+    Attributes:
+        search_results:質問と検索結果を格納するデータクラスのリスト.
+        k:リクエストされた結果の数.
+    """
+
+    search_results: List[MinimalSearchResults]
+    k: int = Field(ge=0)
+
+
+class StudentSearchResultsAndAnswer(BaseModel):
+    """検索結果と回答を格納するデータクラス.
+
+    Attributes:
+        search_results:質問と検索結果と回答を格納するデータクラスのリスト.
+        k:リクエストされた結果の数.
+    """
+
+    search_results: List[MinimalAnswer]
+    k: int = Field(ge=0)
