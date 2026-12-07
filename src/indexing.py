@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Collection
 from rank_bm25 import BM25Okapi
 from src.loading import get_file_path
 from chonkie import RecursiveChunker, CodeChunker
@@ -7,6 +8,66 @@ import numpy as np
 from fastembed import TextEmbedding
 from tqdm import tqdm
 import json
+from src.models import MinimalSource, IndexedChunk, AllChunksData
+from typing import List
+
+
+def chunk_file(
+        file_path: Path,
+        chunker: CodeChunker | RecursiveChunker,
+        max_chunk_size: int,
+        chunk_id,
+) -> List[IndexedChunk]:
+    chunks_list = []
+    with open(file_path, encoding="utf-8") as f:
+        text = f.read()
+    chunks = chunker(text)
+    current_start = None
+    current_end = None
+    for chunk in chunks:
+        if current_start is None:
+            current_start = chunk.start_index
+            current_end = chunk.end_index
+            continue
+
+        potential_size = chunk.end_index - current_start
+        if potential_size <= max_chunk_size / 2:
+            current_end = chunk.end_index
+        else:
+            if current_end - current_start > max_chunk_size:
+                current_end = current_start + max_chunk_size
+            merged_text = text[current_start:current_end]
+            chunk_data = IndexedChunk(
+                file_path=str(file_path),
+                first_character_index=current_start,
+                last_character_index=current_end,
+                chunk_id=chunk_id,
+                text=merged_text
+            )
+            chunks_list.append(chunk_data)
+            chunk_id += 1
+
+            current_start = chunk.start_index
+            current_end = chunk.end_index
+            # pbar.set_postfix(chunks=len(all_chunks))
+
+
+    if current_start is not None:
+        if current_end - current_start > max_chunk_size:
+            current_end = current_start + max_chunk_size
+        merged_text = text[current_start:current_end]
+        chunk_data = IndexedChunk(
+            file_path=str(file_path),
+            first_character_index=current_start,
+            last_character_index=current_end,
+            chunk_id=chunk_id,
+            text=merged_text
+        )
+        chunks_list.append(chunk_data)
+        chunk_id += 1
+        # pbar.set_postfix(chunks=len(all_chunks))
+
+    return chunks_list
 
 
 def run_indexing(max_chunk_size: int = 2000):
@@ -29,80 +90,47 @@ def run_indexing(max_chunk_size: int = 2000):
 
     dir_path = Path("data/raw/vllm-0.10.1")
     extension = {".py", ".md"}
-    chunk_id = 0
-    all_chunk_text = []
     all_chunks = []
+    chunk_id = len(all_chunks)
 
     file_list = list(get_file_path(dir_path, extension))
     with tqdm(file_list, desc="Chunking", unit="file") as pbar:
         for file_path in pbar:
-            with open(file_path, encoding="utf-8") as f:
-                text = f.read()
             if file_path.suffix == ".py":
-                chunks = code_chunker(text)
+                chunker = code_chunker
             else:
-                chunks = text_chunker(text)
-            current_start = None
-            current_end = None
-            for chunk in chunks:
-                if current_start is None:
-                    current_start = chunk.start_index
-                    current_end = chunk.end_index
-                    continue
+                chunker = text_chunker
+            chunk_list = chunk_file(file_path, chunker, max_chunk_size, chunk_id)
+            all_chunks.extend(chunk_list)
+            chunk_id = len(all_chunks)
+            pbar.set_postfix(chunks=len(all_chunks))
+    all_chunk_text = [x.text for x in all_chunks]
 
-                potential_size = chunk.end_index - current_start
-                if potential_size <= max_chunk_size / 2:
-                    current_end = chunk.end_index
-                else:
-                    if current_end - current_start > max_chunk_size:
-                        current_end = current_start + max_chunk_size
-                    merged_text = text[current_start:current_end]
-                    chunk_data = {
-                        "chunk_id": chunk_id,
-                        "file_path": str(file_path),
-                        "first_character_index": current_start,
-                        "last_character_index": current_end,
-                        "text": merged_text
-                    }
-                    all_chunk_text.append(merged_text)
-                    all_chunks.append(chunk_data)
-                    chunk_id += 1
-
-                    current_start = chunk.start_index
-                    current_end = chunk.end_index
-                    pbar.set_postfix(chunks=len(all_chunks))
-
-            if current_start is not None:
-                if current_end - current_start > max_chunk_size:
-                    current_end = current_start + max_chunk_size
-                merged_text = text[current_start:current_end]
-                chunk_data = {
-                    "chunk_id": chunk_id,
-                    "file_path": str(file_path),
-                    "first_character_index": current_start,
-                    "last_character_index": current_end,
-                    "text": merged_text
-                }
-                all_chunk_text.append(merged_text)
-                all_chunks.append(chunk_data)
-                chunk_id += 1
-                pbar.set_postfix(chunks=len(all_chunks))
 
     embeddings_generator = embedding_model.embed(all_chunk_text)
     vector_text = np.array(list(tqdm(
                     embeddings_generator,
-                    total=chunk_id,
+                    total=len(all_chunks),
                     desc="ベクトル変換中")))
-    np.save("data/processed/potion-8m_index.npy", vector_text)
+    model_path = Path("data/processed/potion-8m_index.npy")
+    model_path.parent.mkdir(parents=True, exist_ok=True)
+    np.save(model_path, vector_text)
 
     corpus_tokens = bm25s.tokenize(all_chunk_text)
     retriever = bm25s.BM25()
     retriever.index(corpus_tokens)
-    retriever.save("data/processed/bm25_index")
+    bm25_path = Path("data/processed/bm25_index")
+    bm25_path.parent.mkdir(parents=True, exist_ok=True)
+    retriever.save(bm25_path)
 
 
-    with open("data/processed/chunk_index", "w", encoding="utf-8") as f:
-        json.dump(all_chunks, f, ensure_ascii=False, indent=2)
+    collections = AllChunksData(chunks=all_chunks)
+    json_str = collections.model_dump_json(indent=2)
+    chunk_path = Path("data/processed/chunk_index")
+    chunk_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(chunk_path, "w", encoding="utf-8") as f:
+        f.write(json_str)
+        # json.dump(all_chunks, f, ensure_ascii=False, indent=2)
 
 
 # with open("data/processed/chunk_index", "r", encoding="utf-8") as f:

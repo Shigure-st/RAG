@@ -42,6 +42,16 @@ class IndexedChunk(MinimalSource):
     text: str
 
 
+class AllChunksData(BaseModel):
+    """IndexedChunkをリストでラッパーするデータクラス.
+
+    Attributes:
+        chunks:チャンク情報.
+    """
+
+    chunks: List[IndexedChunk]
+
+
 class UnansweredQuestion(BaseModel):
     """未回答の質問を格納するデータクラス.
 
