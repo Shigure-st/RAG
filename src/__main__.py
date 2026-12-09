@@ -18,7 +18,14 @@ class RAGCLI:
         """
         print("[CLI TEST] search コマンドが呼ばれました。")
         print(f"[CLI TEST] query = {query} k = {k}")
-        run_retriever(query, k=int(k))
+        retriever_list = run_retriever(query, k=int(k))
+        print("==========================================")
+        for ret in retriever_list:
+            print(
+                f"file_path: {ret.file_path}"
+                f"[{ret.first_character_index}"
+                f":{ret.last_character_index}]"
+            )
 
 
 def main() -> None:

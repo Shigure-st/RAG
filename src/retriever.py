@@ -1,8 +1,10 @@
 import bm25s
 import json
+from typing import List
+from src.models import AllChunksData, MinimalSource
 
 
-def run_retriever(query: str, k: int) -> None:
+def run_retriever(query: str, k: int) -> List[MinimalSource]:
     retriever = bm25s.BM25.load("data/processed/bm25_index")
     query_tokens = bm25s.tokenize([query])
 
@@ -12,15 +14,19 @@ def run_retriever(query: str, k: int) -> None:
     print(scores)
 
     with open("data/processed/chunk_index", "r", encoding="utf-8") as f:
-        corpus_data = json.load(f)
-    # print(chunk_ids)
+        # corpus_data = json.load(f)
+        corpus_data = AllChunksData.model_validate_json(f.read())
+
+    print(corpus_data.chunks[0].file_path)
+    # # print(chunk_ids)
     for cid in chunk_ids:
         print(
-            f"file_path: {corpus_data[cid]['file_path']}"
-            f"[{corpus_data[cid]['first_character_index']}"
-            f":{corpus_data[cid]['last_character_index']}]"
+            f"file_path: {corpus_data.chunks[cid].file_path}"
+            f"[{corpus_data.chunks[cid].first_character_index}"
+            f":{corpus_data.chunks[cid].last_character_index}]"
         )
-        # print(f"TEXT: {corpus_data[cid]['text']}")
-        print()
-
-
+    return [corpus_data.chunks[cid] for cid in chunk_ids]
+    #     # print(f"TEXT: {corpus_data[cid]['text']}")
+    #     print()
+    #
+    #
