@@ -1,6 +1,7 @@
 import bm25s
 from typing import List
 from src.models import AllChunksData, MinimalSource
+import time
 
 
 class Retriever:
@@ -32,7 +33,7 @@ class Retriever:
 
         results, scores = self.retriever.retrieve(query_tokens, k=k)
         chunk_ids = results[0]  # 1クエリ分の結果
-        print(results)
-        print(scores)
+        # print(results)
+        # print(scores)
 
         return [self.corpus_data.chunks[cid].to_minimalsource() for cid in chunk_ids]
