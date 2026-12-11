@@ -1,6 +1,6 @@
 import fire
 from src.indexing import run_indexing
-from src.retriever import run_retriever
+from src.retriever import Retriever
 
 
 class RAGCLI:
@@ -21,7 +21,8 @@ class RAGCLI:
 
         print("[CLI TEST] search コマンドが呼ばれました。")
         print(f"[CLI TEST] query = {query} k = {k}")
-        retriever_list = run_retriever(query, k=int(k))
+        retriever = Retriever()
+        retriever_list = retriever.run_retriever(query, k=int(k))
         print("==========================================")
         for ret in retriever_list:
             print(
