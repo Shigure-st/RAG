@@ -41,6 +41,21 @@ class IndexedChunk(MinimalSource):
     chunk_id: int = Field(ge=0)
     text: str
 
+    def to_minimalsource(self) -> MinimalSource:
+        """親クラスのインスタンスを返すメソッド.
+
+        textといった属性を除いた親クラスのMinimalSourceインスタンスを
+        作成するメソッド.
+
+        Returns:
+            MinimalSourceのインスタンス
+        """
+        return MinimalSource(
+            file_path=self.file_path,
+            first_character_index=self.first_character_index,
+            last_character_index=self.last_character_index
+        )
+
 
 class AllChunksData(BaseModel):
     """IndexedChunkをリストでラッパーするデータクラス.

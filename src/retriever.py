@@ -1,10 +1,29 @@
 import bm25s
-import json
 from typing import List
 from src.models import AllChunksData, MinimalSource
 
 
+def is_valid_query(query: str) -> bool:
+    if isinstance(query, str) and bool(query.strip()):
+        return True
+    return False
+
+
 def run_retriever(query: str, k: int) -> List[MinimalSource]:
+    if k <= 0:
+        print("ソースの数が有効な数じゃないです！")
+        return []
+    if not is_valid_query(query):
+        print("Queryが有効な文字じゃないです！")
+        return []
+
+    with open("data/processed/chunk_index", "r", encoding="utf-8") as f:
+        corpus_data = AllChunksData.model_validate_json(f.read())
+
+    if len(corpus_data.chunks) < k:
+        print("ソースの数がチャンク数より多すぎます！")
+        return []
+
     retriever = bm25s.BM25.load("data/processed/bm25_index")
     query_tokens = bm25s.tokenize([query])
 
@@ -13,20 +32,4 @@ def run_retriever(query: str, k: int) -> List[MinimalSource]:
     print(results)
     print(scores)
 
-    with open("data/processed/chunk_index", "r", encoding="utf-8") as f:
-        # corpus_data = json.load(f)
-        corpus_data = AllChunksData.model_validate_json(f.read())
-
-    print(corpus_data.chunks[0].file_path)
-    # # print(chunk_ids)
-    for cid in chunk_ids:
-        print(
-            f"file_path: {corpus_data.chunks[cid].file_path}"
-            f"[{corpus_data.chunks[cid].first_character_index}"
-            f":{corpus_data.chunks[cid].last_character_index}]"
-        )
-    return [corpus_data.chunks[cid] for cid in chunk_ids]
-    #     # print(f"TEXT: {corpus_data[cid]['text']}")
-    #     print()
-    #
-    #
+    return [corpus_data.chunks[cid].to_minimalsource() for cid in chunk_ids]
