@@ -1,7 +1,6 @@
 import bm25s
 from typing import List
 from src.models import AllChunksData, MinimalSource
-import time
 
 
 class Retriever:
