@@ -2,35 +2,33 @@ from src.models import MinimalSearchResults
 from typing import List
 
 
-def calculate_IoU(sources, result, k):
+def calculate_iou(source, result_source):
+    if not source.file_path == result_source.file_path:
+        return 0.0
+
+    answer_first_index = source.first_character_index
+    answer_last_index = source.last_character_index
+    result_first_index = int(result_source.first_character_index)
+    result_last_index = int(result_source.last_character_index)
+
+    intersection = max(0, (min(answer_last_index, result_last_index) - max(answer_first_index, result_first_index)))
+    answer_length = answer_last_index - answer_first_index
+    result_length = result_last_index - result_first_index
+    union = (answer_length + result_length) - intersection
+
+    if union == 0:
+        return 0.0
+    return intersection / union
+
+def calculate_recall_at_k(sources, result, k):
+    if not sources:
+        return 0.0
+
     source_list = result.retrieved_sources[:k]
     hit_count = 0
 
     for source in sources:
-        iou_list = []
-        for result_source in source_list:
-            if not source.file_path == result_source.file_path:
-                continue
-
-            answer_firstindex = source.first_character_index
-            answer_lastindex = source.last_character_index
-
-            result_firstindex = int(result_source.first_character_index)
-            result_lastindex = int(result_source.last_character_index)
-
-            intersection = max(0, (min(answer_lastindex, result_lastindex) - max(answer_firstindex, result_firstindex)))
-            answer_length = answer_lastindex - answer_firstindex
-            result_length = result_lastindex - result_firstindex
-            union = (answer_length + result_length) - intersection
-            if union == 0:
-                continue
-            iou = intersection / union
-            iou_list.append(iou)
-        if any(iou > 0.05 for iou in iou_list):
+        if any(calculate_iou(source, res_source) > 0.05 for res_source in source_list):
             hit_count += 1
 
-    if not sources:
-        return 0.0
-    question_score = hit_count / len(sources)
-
-    return question_score
+    return hit_count / len(sources)

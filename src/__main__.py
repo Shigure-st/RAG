@@ -3,7 +3,7 @@ import fire
 from src.models import AnsweredQuestion, RagDataset, MinimalSearchResults, StudentSearchResults, UnansweredQuestion, AnsweredQuestion
 from src.indexing import run_indexing
 from src.retriever import Retriever
-from src.evaluate import calculate_IoU
+from src.evaluate import calculate_recall_at_k
 from pathlib import Path
 import json
 
@@ -93,7 +93,7 @@ class RAGCLI:
             if result is None:
                 continue
             sources = answer.sources
-            total_score += calculate_IoU(sources, result, 5)
+            total_score += calculate_recall_at_k(sources, result, 10)
         recall = total_score / len(answers)
         print(f"recall:{recall}")
 
