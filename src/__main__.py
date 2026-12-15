@@ -1,9 +1,11 @@
 from tqdm import tqdm
 import fire
-from src.models import RagDataset, MinimalSearchResults, StudentSearchResults
+from src.models import AnsweredQuestion, RagDataset, MinimalSearchResults, StudentSearchResults, UnansweredQuestion, AnsweredQuestion
 from src.indexing import run_indexing
 from src.retriever import Retriever
+from src.evaluate import calculate_IoU
 from pathlib import Path
+import json
 
 
 class RAGCLI:
@@ -62,6 +64,38 @@ class RAGCLI:
         with save_path.open("w", encoding="utf-8") as f:
             f.write(json_str)
         print(f"Saved student_search_results to {save_path}")
+
+
+    def evaluate(self, student_search_results_path: str, dataset_path: str):
+        print("[CLIテスト]evaluateコマンドが呼ばれました。 ")
+        print(f"student_search_results:{student_search_results_path}")
+        print(f"dataset_path:{dataset_path}")
+
+        student_path = Path(student_search_results_path)
+        answer_path = Path(dataset_path)
+
+        with student_path.open("r", encoding="utf-8") as f:
+            student_data = StudentSearchResults.model_validate_json(f.read())
+        results = student_data.search_results
+
+        with answer_path.open("r", encoding="utf-8") as f:
+            answer_data = RagDataset.model_validate_json(f.read())
+        answers = [q for q in answer_data.rag_questions if isinstance(q, AnsweredQuestion)]
+
+        if not answers:
+            print("答えのファイルがおかしいよ")
+            return
+        results_dict = {r.question_id: r for r in results}
+        total_score = 0
+
+        for answer in answers:
+            result = results_dict.get(answer.question_id)
+            if result is None:
+                continue
+            sources = answer.sources
+            total_score += calculate_IoU(sources, result, 5)
+        recall = total_score / len(answers)
+        print(f"recall:{recall}")
 
 
 
