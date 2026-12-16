@@ -139,7 +139,7 @@ class RAGCLI:
         print(f"📊 Questions evaluated: {len(results)}")
         recall_count = [1, 3, 5, 10]
         for k in recall_count:
-            total_score = 0
+            total_score = 0.0
             for answer in answers:
                 result = results_dict.get(answer.question_id)
                 if result is None:
@@ -147,7 +147,7 @@ class RAGCLI:
                 sources = answer.sources
                 total_score += calculate_recall_at_k(sources, result, k)
             recall = total_score / len(answers)
-            print(f"📈 Recall@{k}: ({recall * 100}%)")
+            print(f"📈 Recall@{k}: {recall:.3f} ({recall * 100:.1f}%)")
 
 
 def main() -> None:
