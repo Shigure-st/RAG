@@ -132,16 +132,22 @@ class RAGCLI:
             print("答えのファイルがおかしいよ")
             return
         results_dict = {r.question_id: r for r in results}
-        total_score = 0
 
-        for answer in answers:
-            result = results_dict.get(answer.question_id)
-            if result is None:
-                continue
-            sources = answer.sources
-            total_score += calculate_recall_at_k(sources, result, 10)
-        recall = total_score / len(answers)
-        print(f"recall:{recall}")
+        print()
+        print("🎯 Evaluation Results")
+        print("========================================")
+        print(f"📊 Questions evaluated: {len(results)}")
+        recall_count = [1, 3, 5, 10]
+        for k in recall_count:
+            total_score = 0
+            for answer in answers:
+                result = results_dict.get(answer.question_id)
+                if result is None:
+                    continue
+                sources = answer.sources
+                total_score += calculate_recall_at_k(sources, result, k)
+            recall = total_score / len(answers)
+            print(f"📈 Recall@{k}: ({recall * 100}%)")
 
 
 def main() -> None:

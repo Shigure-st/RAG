@@ -25,10 +25,10 @@ def calculate_recall_at_k(sources, result, k):
         return 0.0
 
     source_list = result.retrieved_sources[:k]
-    hit_count = 0
+    hit_count = 0.0
 
     for source in sources:
         if any(calculate_iou(source, res_source) > 0.05 for res_source in source_list):
-            hit_count += 1
+            hit_count += 1.0
 
     return hit_count / len(sources)
