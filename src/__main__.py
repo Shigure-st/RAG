@@ -10,6 +10,7 @@ from src.models import (
 from src.indexing import run_indexing
 from src.retriever import Retriever
 from src.evaluate import calculate_recall_at_k
+from src.generator import generate_answer, extract_text
 from pathlib import Path
 
 
@@ -148,6 +149,35 @@ class RAGCLI:
                 total_score += calculate_recall_at_k(sources, result, k)
             recall = total_score / len(answers)
             print(f"📈 Recall@{k}: {recall:.3f} ({recall * 100:.1f}%)")
+
+
+    def answer(self, query: str, k: int = 5) -> None:
+        """単一クエリの検索結果を返す.
+
+        Args:
+            query: 検索するキーワード.
+            k: 検索結果の上位k件のソース.
+        """
+        print("[CLI TEST] answer コマンドが呼ばれました。")
+        print(f"[CLI TEST] query = {query} k = {k}")
+        retriever = Retriever()
+        retriever_list = retriever.run_retriever(query, k=int(k))
+        print("==========================================")
+        source_text = []
+        for i, ret in enumerate(retriever_list, start=1):
+            text = extract_text(ret)
+            format_text = (
+                f"[SOURCE {i}]\n"
+                f"File: {ret.file_path}\n"
+                f"Content:\n{text}"
+            )
+            source_text.append(format_text)
+        context = "\n\n----\n\n".join(source_text)
+        prompt = f"<context>\n{context}\n</context>\n\n<question>\n{query}\n</question>"
+        # print(prompt)
+        # import sys
+        # sys.exit()
+        generate_answer(prompt)
 
 
 def main() -> None:
