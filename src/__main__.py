@@ -10,7 +10,7 @@ from src.models import (
 from src.indexing import run_indexing
 from src.retriever import Retriever
 from src.evaluate import calculate_recall_at_k
-from src.generator import generate_answer, extract_text
+from src.generator import AnswerGenerator
 from pathlib import Path
 
 
@@ -161,23 +161,24 @@ class RAGCLI:
         print("[CLI TEST] answer コマンドが呼ばれました。")
         print(f"[CLI TEST] query = {query} k = {k}")
         retriever = Retriever()
+        answer_generater = AnswerGenerator()
         retriever_list = retriever.run_retriever(query, k=int(k))
         print("==========================================")
-        source_text = []
-        for i, ret in enumerate(retriever_list, start=1):
-            text = extract_text(ret)
-            format_text = (
-                f"[SOURCE {i}]\n"
-                f"File: {ret.file_path}\n"
-                f"Content:\n{text}"
-            )
-            source_text.append(format_text)
-        context = "\n\n----\n\n".join(source_text)
-        prompt = f"<context>\n{context}\n</context>\n\n<question>\n{query}\n</question>"
-        # print(prompt)
-        # import sys
-        # sys.exit()
-        generate_answer(prompt)
+        # source_text = []
+        # for i, ret in enumerate(retriever_list, start=1):
+        #     text = answer_generater.extract_text(ret)
+        #     if text == "":
+        #         continue
+        #     format_text = (
+        #         f"[SOURCE {i}]\n"
+        #         f"File: {ret.file_path}\n"
+        #         f"Content:\n{text}"
+        #     )
+        #     source_text.append(format_text)
+        # context = "\n\n----\n\n".join(source_text)
+        # prompt = f"<context>\n{context}\n</context>\n\n<question>\n{query}\n</question>"
+        answer = answer_generater.generate_answer(query, retriever_list)
+        print(answer)
 
 
 def main() -> None:
